@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- 可选：通过改这个值把 API 指到其它域名/端口；默认空=同源 -->
+    <meta name="api-base" content="">
+    <title>水果时光</title>
+    <style>
+        /* ==========================================
+           🌟 Figma 级极简重置与流光背景
+           ========================================== */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+        body {
+            /* 极其高级的动态流光渐变背景，为玻璃提供折射底色 */
+            background: linear-gradient(-45deg, #e0c3fc, #8ec5fc, #a1c4fd, #c2e9fb);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #333; min-height: 100vh; overflow-x: hidden;
+            background-attachment: fixed;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* ==========================================
+           💎 核心琉璃材质 (Glassmorphism) 通用类
+           ========================================== */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        /* ==========================================
+           🔍 顶部：搜索与导航区
+           ========================================== */
+        .header { text-align: center; padding: 50px 20px 20px; }
+        .header h1 { font-size: 2.5em; color: #2c3e50; margin-bottom: 20px; font-weight: 800; letter-spacing: 2px;}
+
+        .search-box {
+            width: 100%; max-width: 500px; padding: 15px 25px; border-radius: 40px;
+            font-size: 16px; outline: none; transition: 0.3s; color: #333;
+            /* 琉璃搜索框 */
+            background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.6); box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .search-box:focus { background: rgba(255, 255, 255, 0.8); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+        .search-box::placeholder { color: #888; }
+
+        .filter-group { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 25px; }
+        .filter-btn {
+            padding: 8px 20px; border-radius: 30px; border: 1px solid rgba(255, 255, 255, 0.6);
+            background: rgba(255, 255, 255, 0.3); color: #555; font-size: 14px; font-weight: 600;
+            cursor: pointer; transition: 0.3s; backdrop-filter: blur(5px);
+        }
+        .filter-btn:hover { background: rgba(255, 255, 255, 0.6); transform: translateY(-2px); }
+        .filter-btn.active { background: rgba(255, 255, 255, 0.9); color: #6c5ce7; border-color: #fff; box-shadow: 0 4px 15px rgba(108, 92, 231, 0.2); }
+        .filter-btn.sort-highlight { border-color: #ff9f43; color: #ff9f43; }
+        .filter-btn.sort-highlight.is-active { background: rgba(255, 159, 67, 0.2); }
+
+        /* ==========================================
+           🌍 当季主推橱窗 (Hero Banner)
+           ========================================== */
+        .showcase-section {
+            width: 100%; max-width: 900px; margin: 30px auto; padding: 25px; border-radius: 24px;
+        }
+        .showcase-title { font-size: 1.2em; font-weight: 800; color: #2c3e50; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;}
+
+        .showcase-grid {
+            display: flex; gap: 15px; overflow-x: auto; padding-bottom: 10px;
+            scrollbar-width: none; /* 隐藏滚动条 */
+            cursor: grab;
+        }
+        .showcase-grid:active {
+            cursor: grabbing;
+        }
+        .showcase-grid::-webkit-scrollbar { display: none; }
+
+        .showcase-card {
+            min-width: 150px; border-radius: 20px; padding: 15px; text-align: center; cursor: pointer; transition: 0.4s;
+            background: rgba(255, 255, 255, 0.4); border: 1px solid rgba(255,255,255,0.8); position: relative;
+            user-select: none;
+        }
+        .showcase-card:hover { transform: translateY(-8px); background: rgba(255, 255, 255, 0.8); box-shadow: 0 15px 30px rgba(0,0,0,0.1); }
+        .showcase-card img { width: 80px; height: 80px; object-fit: cover; border-radius: 50%; margin-bottom: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            -webkit-user-drag: none;}
+        .showcase-card h3 { font-size: 1.1em; color: #2c3e50; margin-bottom: 5px;}
+        .showcase-card p { font-size: 0.85em; color: #ff4757; font-weight: bold; }
+        .badge-hot { position: absolute; top: -5px; right: -5px; background: #ff4757; color: white; font-size: 0.7em; padding: 4px 10px; border-radius: 20px; box-shadow: 0 4px 10px rgba(255,71,87,0.3);}
+
+        /* ==========================================
+           ⏳ 极简时间轴与水果卡片
+           ========================================== */
+        .timeline-wrapper { width: 100%; max-width: 800px; margin: 40px auto; padding: 0 20px; position: relative; }
+        /* 细微的发光中轴线 */
+        .timeline-wrapper::before {
+            content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px;
+            background: rgba(255, 255, 255, 0.6); transform: translateX(-50%);
+        }
+
+        .timeline-item { width: 100%; display: flex; justify-content: flex-end; padding-bottom: 40px; position: relative; }
+        .timeline-item:nth-child(even) { justify-content: flex-start; }
+
+        /* 轴上的发光圆点 */
+        .timeline-dot {
+            position: absolute; left: 50%; top: 20px; transform: translate(-50%, -50%);
+            width: 14px; height: 14px; border-radius: 50%; background: #fff;
+            border: 3px solid #6c5ce7; box-shadow: 0 0 10px rgba(108, 92, 231, 0.5); z-index: 2;
+        }
+
+        /* 琉璃水果卡片 */
+        .fruit-card {
+            width: 45%; border-radius: 24px; padding: 25px; transition: 0.4s; position: relative; overflow: hidden;
+        }
+        .fruit-card:hover { transform: translateY(-5px) scale(1.02); background: rgba(255, 255, 255, 0.6); box-shadow: 0 15px 35px rgba(0,0,0,0.1); }
+
+        .fruit-season { font-size: 2.5em; font-weight: 900; color: rgba(0,0,0,0.05); position: absolute; right: 20px; top: 10px; z-index: 0; pointer-events: none;}
+        .fruit-content { position: relative; z-index: 1; }
+        .fruit-content h2 { font-size: 1.8em; color: #2c3e50; margin-bottom: 8px; }
+        .fruit-content p { color: #555; font-size: 0.95em; line-height: 1.6; display: -webkit-box; line-clamp: 3; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+        /* 操作栏 */
+        .card-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .action-btn {
+            background: rgba(255,255,255,0.5); border: 1px solid rgba(255,255,255,0.8); padding: 6px 15px;
+            border-radius: 20px; font-size: 13px; font-weight: bold; color: #555; cursor: pointer; transition: 0.3s;
+        }
+        .action-btn:hover { background: #fff; transform: translateY(-2px); }
+        .btn-like { color: #ff4757; }
+        .btn-fav { color: #feca57; }
+
+        /* ==========================================
+           🖼️ 底部：版权信息
+           ========================================== */
+        .footer { text-align: center; padding: 40px; color: #888; font-size: 13px; }
+        .footer a { color: #6c5ce7; text-decoration: none; font-weight: bold; }
+        /* ==========================================
+           🌌 终极沉浸式浮层 (Detail Modal)
+           ========================================== */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            display: none; justify-content: center; align-items: center; z-index: 1000;
+            opacity: 0; animation: fadeIn 0.3s forwards; padding: 20px;
+        }
+        @keyframes fadeIn { to { opacity: 1; } }
+
+        .modal-content {
+            width: 100%; max-width: 800px; max-height: 90vh;
+            display: flex; flex-direction: row; border-radius: 24px; overflow: hidden;
+            position: relative; box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+            /* 继承全局的琉璃材质 */
+        }
+
+        /* 关闭按钮 */
+        .modal-close {
+            position: absolute; top: 15px; right: 20px; background: rgba(255,255,255,0.3); border: none;
+            width: 36px; height: 36px; border-radius: 50%; font-size: 20px; color: #555;
+            cursor: pointer; z-index: 10; transition: 0.3s; backdrop-filter: blur(5px);
+        }
+        .modal-close:hover { background: #ff4757; color: #fff; transform: rotate(90deg); }
+
+        /* 左侧大图区 */
+        .modal-left { width: 45%; background: rgba(255,255,255,0.2); }
+        .modal-left img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* 右侧图文区 */
+        .modal-right {
+            width: 55%; padding: 40px 30px; display: flex; flex-direction: column;
+            overflow-y: auto; background: rgba(255, 255, 255, 0.7);
+        }
+        /* 隐藏滚动条让排版更干净 */
+        .modal-right::-webkit-scrollbar { display: none; }
+
+        .modal-header { border-bottom: 2px dashed rgba(0,0,0,0.1); padding-bottom: 15px; margin-bottom: 20px; }
+        .modal-header h2 { font-size: 2.2em; color: #2c3e50; margin-bottom: 5px; }
+        .modal-header .badge-season { background: #6c5ce7; color: white; padding: 4px 12px; border-radius: 20px; font-size: 0.85em; font-weight: bold; }
+
+        /* 完美承接 WangEditor 的富文本排版 */
+        .modal-desc { flex-grow: 1; font-size: 1.05em; color: #444; line-height: 1.8; margin-bottom: 30px; }
+        .modal-desc img { max-width: 100%; border-radius: 12px; margin: 10px 0; } /* 防止富文本里的图片撑爆 */
+        .modal-desc p { margin-bottom: 15px; }
+
+        /* ==========================================
+           ♿ 无障碍辅助：仅屏幕阅读器可见
+           ========================================== */
+        .sr-only {
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden;
+            clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+        }
+
+        /* ==========================================
+           📬 反馈按钮与面板（替代 inline style，便于维护）
+           ========================================== */
+        .feedback-btn {
+            position: fixed; bottom: 30px; right: 30px;
+            background: #FF6B6B; color: white;
+            width: 50px; height: 50px; border-radius: 50%;
+            text-align: center; line-height: 50px; font-size: 24px;
+            cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            z-index: 999;
+        }
+        .feedback-box {
+            display: none; position: fixed; bottom: 90px; right: 30px; width: 300px;
+            background: white; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            padding: 20px; z-index: 999; border: 1px solid #eee;
+        }
+        .feedback-title { margin-top: 0; color: #333; font-size: 16px; }
+        .feedback-textarea {
+            width: 100%; height: 80px; padding: 10px;
+            border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px;
+            resize: none; box-sizing: border-box; font-family: inherit;
+        }
+        .feedback-input {
+            width: 100%; padding: 10px;
+            border: 1px solid #ddd; border-radius: 8px; margin-bottom: 15px;
+            box-sizing: border-box;
+        }
+        .feedback-submit {
+            width: 100%; background: #4CAF50; color: white; border: none; padding: 10px; border-radius: 8px;
+            cursor: pointer; font-weight: bold; transition: 0.3s;
+        }
+
+        .toast-host {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 2000;
+            pointer-events: none;
+        }
+        .toast {
+            min-width: 200px;
+            max-width: 380px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            color: #fff;
+            background: rgba(29, 29, 31, 0.92);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+            font-size: 13px;
+            transform: translateY(10px);
+            opacity: 0;
+            transition: 0.25s ease;
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        .toast.info { border-left: 4px solid #ff9f43; }
+        .toast.error { border-left: 4px solid #ff4757; }
+
+        .is-hidden { display: none !important; }
+        .is-clickable { cursor: pointer; }
+
+        /* ==========================================
+           🧘 减少动效：尊重系统设置
+           ========================================== */
+        @media (prefers-reduced-motion: reduce) {
+            body { animation: none; }
+            .filter-btn, .showcase-card, .fruit-card, .modal-close, .feedback-submit { transition: none !important; }
+        }
+
+        /* 移动端适配 (竖排) */
+        @media (max-width: 768px) {
+            .modal-content { flex-direction: column; }
+            .modal-left { width: 100%; height: 250px; }
+            .modal-right { width: 100%; padding: 25px 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>✦ 水果时光</h1>
+
+    <label class="sr-only" for="searchInput">搜索水果名称或月份</label>
+    <input type="text" class="search-box" id="searchInput" placeholder="🔍 搜索水果名称或月份..." autocomplete="off" inputmode="search">
+
+    <div class="filter-group" id="filterGroup" aria-label="季节筛选">
+        <button type="button" class="filter-btn active" data-keyword="">全部</button>
+        <button type="button" class="filter-btn" data-keyword="春">春季</button>
+        <button type="button" class="filter-btn" data-keyword="夏">夏季</button>
+        <button type="button" class="filter-btn" data-keyword="秋">秋季</button>
+        <button type="button" class="filter-btn" data-keyword="冬">冬季</button>
+        <button type="button" class="filter-btn sort-highlight" id="sort-btn">🔥 人气榜单</button>
+    </div>
+</div>
+
+<div class="showcase-section glass-panel is-hidden" id="showcaseSection">
+    <div class="showcase-title">
+        <span id="currentMonthText">X月</span> 🌍 当季推荐
+    </div>
+    <div class="showcase-grid" id="showcaseGrid">
+    </div>
+</div>
+
+<div class="timeline-wrapper" id="timeline-container">
+</div>
+
+<div class="modal-overlay" id="fruitModal" role="dialog" aria-modal="true" aria-labelledby="modalName" aria-describedby="modalDesc" aria-hidden="true">
+    <div class="modal-content glass-panel">
+        <button class="modal-close" id="modalCloseBtn" type="button" aria-label="关闭弹窗">×</button>
+
+        <div class="modal-left">
+            <img id="modalImg" src="" alt="Fruit Cover">
+        </div>
+
+        <div class="modal-right">
+            <div class="modal-header">
+                <h2 id="modalName">载入中...</h2>
+                <span class="badge-season" id="modalSeason"></span>
+            </div>
+            <div class="modal-desc" id="modalDesc"></div>
+
+            <div class="card-actions" id="modalActions">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // =========================
+    // state
+    // =========================
+    const appState = {
+        fruits: [],
+        filters: {
+            searchText: '',
+            seasonKeyword: '',
+            sortByLikes: false
+        },
+        toast: {
+            maxVisible: 3,
+            active: []
+        }
+    };
+
+    function normalizeApiBase(raw) {
+        const base = String(raw || '').trim();
+        if (!base) return '';
+        try {
+            const u = new URL(base, window.location.origin);
+            if (u.origin !== window.location.origin) return '';
+            return u.pathname.replace(/\/$/, '');
+        } catch (_) {
+            return '';
+        }
+    }
+
+    const API_BASE = normalizeApiBase(document.querySelector('meta[name="api-base"]')?.getAttribute('content'));
+    const apiUrl = (path) => `${API_BASE}${String(path || '').startsWith('/') ? path : '/' + path}`;
+
+    function getCsrfToken() {
+        return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    }
+
+    async function apiFetch(path, options = {}) {
+        const { headers: rawHeaders, ...rest } = options;
+        const headers = new Headers(rawHeaders || {});
+        const csrfToken = getCsrfToken();
+        if (csrfToken) headers.set('X-CSRF-Token', csrfToken);
+
+        const res = await fetch(apiUrl(path), {
+            credentials: 'same-origin',
+            ...rest,
+            headers
+        });
+
+        if (!res.ok) {
+            let msg = '';
+            try {
+                msg = await res.text();
+            } catch (_) {
+                msg = '';
+            }
+            throw new Error(msg || `HTTP ${res.status}`);
+        }
+        return res;
+    }
+
+    async function parseApiResponse(res) {
+        let payload;
+        try {
+            payload = await res.json();
+        } catch (_) {
+            throw new Error('服务返回格式错误');
+        }
+
+        if (!payload || typeof payload !== 'object' || typeof payload.code !== 'number') {
+            throw new Error('服务返回协议不匹配');
+        }
+
+        if (payload.code !== 0) {
+            const err = new Error(payload.message || '请求失败');
+            err.api = payload;
+            throw err;
+        }
+
+        return payload;
+    }
+
+    async function apiFetchApi(path, options = {}) {
+        const res = await apiFetch(path, options);
+        return parseApiResponse(res);
+    }
+
+    function showToast(message, type = 'info', duration = 2600) {
+        const host = document.getElementById('toast-host');
+        if (!host) {
+            alert(String(message || ''));
+            return;
+        }
+
+        const msg = String(message || '');
+        const existing = appState.toast.active.find((item) => item.message === msg && item.type === type);
+        if (existing) {
+            existing.count += 1;
+            existing.el.textContent = `${existing.message} x${existing.count}`;
+
+            if (existing.timerId) window.clearTimeout(existing.timerId);
+            existing.timerId = window.setTimeout(() => {
+                hideToast(existing);
+            }, Math.max(1000, Number(duration) || 2600));
+            return;
+        }
+
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = msg;
+        host.appendChild(toast);
+
+        const toastItem = {
+            el: toast,
+            message: msg,
+            type,
+            count: 1,
+            timerId: null
+        };
+        appState.toast.active.push(toastItem);
+
+        while (appState.toast.active.length > appState.toast.maxVisible) {
+            const oldest = appState.toast.active[0];
+            hideToast(oldest, true);
+        }
+
+        requestAnimationFrame(() => toast.classList.add('show'));
+
+        toastItem.timerId = window.setTimeout(() => {
+            hideToast(toastItem);
+        }, Math.max(1000, Number(duration) || 2600));
+    }
+
+    function hideToast(toastItem, immediate = false) {
+        if (!toastItem || !toastItem.el) return;
+
+        if (toastItem.timerId) {
+            window.clearTimeout(toastItem.timerId);
+            toastItem.timerId = null;
+        }
+
+        const removeFromState = () => {
+            const idx = appState.toast.active.indexOf(toastItem);
+            if (idx >= 0) appState.toast.active.splice(idx, 1);
+        };
+
+        if (immediate) {
+            if (toastItem.el.parentNode) toastItem.el.parentNode.removeChild(toastItem.el);
+            removeFromState();
+            return;
+        }
+
+        toastItem.el.classList.remove('show');
+        window.setTimeout(() => {
+            if (toastItem.el.parentNode) toastItem.el.parentNode.removeChild(toastItem.el);
+            removeFromState();
+        }, 250);
+    }
+
+    function notifyInfo(msg) {
+        showToast(String(msg || '操作完成'), 'info');
+    }
+
+    function notifyError(msg, err) {
+        if (err) console.error(err);
+        showToast(String(msg || '操作失败，请稍后重试'), 'error');
+    }
+
+    function debounce(fn, waitMs) {
+        let t;
+        return (...args) => {
+            clearTimeout(t);
+            t = setTimeout(() => fn(...args), waitMs);
+        };
+    }
+
+    // 轻量白名单净化：防止富文本把 script/on* 事件注入进来
+    function sanitizeRichHtml(html) {
+        if (!html) return '';
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(String(html), 'text/html');
+
+        const allowedTags = new Set([
+            'P','BR','B','STRONG','I','EM','U','S',
+            'UL','OL','LI',
+            'H1','H2','H3','H4',
+            'BLOCKQUOTE','CODE','PRE',
+            'A','IMG','SPAN','DIV'
+        ]);
+        const allowedAttrs = {
+            'A': new Set(['href','title','target','rel']),
+            'IMG': new Set(['src','alt','title']),
+            // 不允许 style，避免通过 CSS 注入（如 url() 等）
+            '*': new Set(['class'])
+        };
+
+        function isSafeUrl(url) {
+            const u = String(url || '').trim();
+            if (u === '') return false;
+            if (/^javascript:/i.test(u)) return false;
+            if (/^data:(?!image\/(png|jpeg|jpg|gif|webp);base64,)/i.test(u)) return false;
+            return true;
+        }
+
+        const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, null);
+        const toRemove = [];
+
+        while (walker.nextNode()) {
+            const el = walker.currentNode;
+            const tag = el.tagName;
+
+            if (!allowedTags.has(tag)) {
+                toRemove.push(el);
+                continue;
+            }
+
+            [...el.attributes].forEach(attr => {
+                const name = attr.name.toLowerCase();
+                const val = attr.value;
+
+                if (name.startsWith('on')) {
+                    el.removeAttribute(attr.name);
+                    return;
+                }
+
+                const allowedForTag = allowedAttrs[tag] || new Set();
+                const allowedForAll = allowedAttrs['*'] || new Set();
+                if (!allowedForTag.has(attr.name) && !allowedForAll.has(attr.name)) {
+                    el.removeAttribute(attr.name);
+                    return;
+                }
+
+                if (tag === 'A' && name === 'href' && !isSafeUrl(val)) {
+                    el.removeAttribute(attr.name);
+                }
+                if (tag === 'IMG' && name === 'src' && !isSafeUrl(val)) {
+                    el.removeAttribute(attr.name);
+                }
+            });
+
+            if (tag === 'A') {
+                // 统一安全策略
+                const href = el.getAttribute('href');
+                if (href && /^https?:\/\//i.test(href)) {
+                    el.setAttribute('target', '_blank');
+                    el.setAttribute('rel', 'noopener noreferrer');
+                }
+            }
+        }
+
+        toRemove.forEach(el => {
+            // 用纯文本替换，避免丢信息但保证安全
+            const text = doc.createTextNode(el.textContent || '');
+            el.replaceWith(text);
+        });
+
+        return doc.body.innerHTML;
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        syncFilterStateFromUI();
+        bindStaticEvents();
+        try {
+            const payload = await apiFetchApi('/fruit/all');
+            const fruits = payload.data;
+            appState.fruits = Array.isArray(fruits) ? fruits : [];
+            renderSeasonalShowcase();
+            applyFiltersAndRender();
+        } catch (err) {
+            notifyError('获取水果列表失败，请稍后重试', err);
+        }
+    });
+
+    function syncFilterStateFromUI() {
+        appState.filters.searchText = document.getElementById('searchInput')?.value?.trim() || '';
+        const activeBtn = document.querySelector('.filter-btn.active');
+        appState.filters.seasonKeyword = activeBtn ? (activeBtn.getAttribute('data-keyword') || '') : '';
+    }
+
+    function bindStaticEvents() {
+        // =========================
+        // init: DOM events
+        // =========================
+        const modal = document.getElementById('fruitModal');
+        const modalContent = modal?.querySelector('.modal-content');
+        const modalCloseBtn = document.getElementById('modalCloseBtn');
+        const showcaseGrid = document.getElementById('showcaseGrid');
+        const timelineContainer = document.getElementById('timeline-container');
+        const modalActions = document.getElementById('modalActions');
+        const feedbackBtn = document.getElementById('feedback-btn');
+        const feedbackSubmit = document.getElementById('feedback-submit');
+
+        if (modal) {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal(e);
+            });
+        }
+        if (modalContent) {
+            modalContent.addEventListener('click', (e) => e.stopPropagation());
+        }
+        if (modalCloseBtn) {
+            modalCloseBtn.addEventListener('click', () => closeModal());
+        }
+
+        const bindCardOpen = (rootEl) => {
+            if (!rootEl) return;
+            rootEl.addEventListener('click', (e) => {
+                if (e.target.closest('button[data-action]')) return;
+                const card = e.target.closest('[data-action="open-modal"]');
+                if (!card) return;
+                const id = card.getAttribute('data-id');
+                openModal(id);
+            });
+        };
+        bindCardOpen(showcaseGrid);
+        bindCardOpen(timelineContainer);
+
+        const bindActionButtons = (rootEl) => {
+            if (!rootEl) return;
+            rootEl.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const action = btn.getAttribute('data-action');
+                const id = btn.getAttribute('data-id');
+                if (action === 'like') {
+                    doLike(e, id, btn);
+                } else if (action === 'fav') {
+                    toggleFav(e, id, btn);
+                }
+            });
+        };
+        bindActionButtons(timelineContainer);
+        bindActionButtons(modalActions);
+
+        if (feedbackBtn) {
+            feedbackBtn.addEventListener('click', () => toggleFeedbackBox());
+            feedbackBtn.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleFeedbackBox();
+                }
+            });
+        }
+        if (feedbackSubmit) {
+            feedbackSubmit.addEventListener('click', () => submitFeedback());
+        }
+
+        const fallbackImage = (imgEl) => {
+            if (!imgEl) return;
+            if (imgEl.dataset.fallbackApplied === '1') return;
+            imgEl.dataset.fallbackApplied = '1';
+            imgEl.src = '/images/default.jpg';
+        };
+
+        const modalImg = document.getElementById('modalImg');
+        if (modalImg) {
+            modalImg.addEventListener('error', () => fallbackImage(modalImg));
+        }
+        if (showcaseGrid) {
+            showcaseGrid.addEventListener('error', (e) => {
+                const imgEl = e.target.closest('img');
+                if (imgEl) fallbackImage(imgEl);
+            }, true);
+        }
+    }
+
+    function escapeHtml(text) {
+        // =========================
+        // utils
+        // =========================
+        return String(text ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function safeImageFileName(name) {
+        const n = String(name ?? '').trim();
+        return /^[a-zA-Z0-9._-]+$/.test(n) ? n : 'default.jpg';
+    }
+
+    function includesSafe(value, keyword) {
+        return String(value ?? '').includes(String(keyword ?? ''));
+    }
+
+    function toValidId(value) {
+        const id = Number(value);
+        return Number.isInteger(id) && id > 0 ? id : null;
+    }
+
+    function parseSeasonMonths(seasonStr) {
+        const nums = String(seasonStr || '').match(/\d+/g);
+        if (!nums) return [];
+
+        const start = parseInt(nums[0], 10);
+        const end = nums[1] ? parseInt(nums[1], 10) : start;
+        if (!Number.isInteger(start) || !Number.isInteger(end)) return [];
+
+        const months = [];
+        if (start <= end) {
+            for (let i = start; i <= end; i++) months.push(i);
+        } else {
+            for (let i = start; i <= 12; i++) months.push(i);
+            for (let i = 1; i <= end; i++) months.push(i);
+        }
+        return months;
+    }
+
+    function updateFruitLikesInStore(id, delta) {
+        const safeId = toValidId(id);
+        if (safeId === null) return;
+        const fruit = appState.fruits.find(f => toValidId(f?.id) === safeId);
+        if (!fruit) return;
+        fruit.likes = Math.max(0, Number(fruit.likes || 0) + Number(delta || 0));
+    }
+
+    function syncLikeButtonsInView(id, likes) {
+        const safeId = toValidId(id);
+        if (safeId === null) return;
+        const likeText = `❤️ ${Number(likes || 0)}`;
+        document.querySelectorAll(`button[data-action="like"][data-id="${safeId}"]`).forEach((btn) => {
+            btn.innerText = likeText;
+        });
+    }
+
+    // =========================
+    // render
+    // =========================
+    // 💡 1. 渲染当季橱窗
+    function renderSeasonalShowcase() {
+        const currentMonth = new Date().getMonth() + 1;
+        document.getElementById('currentMonthText').innerText = currentMonth + "月";
+
+        const seasonalFruits = appState.fruits.filter(fruit => parseSeasonMonths(fruit?.season).includes(currentMonth));
+
+        const showcaseSection = document.getElementById('showcaseSection');
+        const showcaseGrid = document.getElementById('showcaseGrid');
+
+        if (seasonalFruits.length === 0) {
+            showcaseSection.classList.add('is-hidden');
+            showcaseGrid.innerHTML = '';
+            return;
+        }
+
+        showcaseSection.classList.remove('is-hidden');
+
+        const html = seasonalFruits
+            .slice()
+            .sort((a, b) => (b.likes || 0) - (a.likes || 0))
+            .map((fruit, index) => {
+                const badge = index < 3 ? `<div class="badge-hot">Top ${index + 1}</div>` : '';
+                const name = escapeHtml(fruit?.name ?? '');
+                const img = safeImageFileName(fruit?.imageUrl);
+                const likes = Number(fruit?.likes || 0);
+                const id = toValidId(fruit?.id);
+                if (id === null) return '';
+                return `
+                    <div class="showcase-card" data-action="open-modal" data-id="${id}">
+                        ${badge}
+                        <img src="/images/${img}" alt="${name}">
+                        <h3>${name}</h3>
+                        <p>❤️ ${likes}</p>
+                    </div>
+                `;
+            })
+            .join('');
+
+        showcaseGrid.innerHTML = html;
+        initShowcaseDrag();
+    }
+
+    // =========================
+    // actions: filter
+    // =========================
+    // 💡 2. 绑定筛选按钮与搜索
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            if (this.id === 'sort-btn') {
+                appState.filters.sortByLikes = !appState.filters.sortByLikes;
+                this.classList.toggle('is-active', appState.filters.sortByLikes);
+                applyFiltersAndRender();
+                return;
+            }
+            document.querySelectorAll('.filter-btn:not(#sort-btn)').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            appState.filters.seasonKeyword = this.getAttribute('data-keyword') || '';
+            applyFiltersAndRender();
+        });
+    });
+    document.getElementById('searchInput').addEventListener('input', debounce((e) => {
+        appState.filters.searchText = e.target?.value?.trim() || '';
+        applyFiltersAndRender();
+    }, 150));
+
+    // 💡 3. 核心过滤引擎
+    function getFilteredFruits() {
+        const { searchText, seasonKeyword, sortByLikes } = appState.filters;
+
+        let filteredData = appState.fruits.filter(fruit => {
+            const name = fruit?.name ?? '';
+            const season = fruit?.season ?? '';
+            const description = fruit?.description ?? '';
+
+            const matchSearch =
+                searchText === '' ||
+                includesSafe(name, searchText) ||
+                includesSafe(season, searchText);
+            const matchBtn =
+                checkSeasonMatch(season, seasonKeyword) ||
+                includesSafe(description, seasonKeyword);
+            return matchSearch && matchBtn;
+        });
+
+        if (sortByLikes) filteredData.sort((a, b) => (b.likes || 0) - (a.likes || 0));
+
+        return filteredData;
+    }
+
+    function applyFiltersAndRender() {
+        renderTimeline(getFilteredFruits());
+    }
+
+    function runFilters() {
+        applyFiltersAndRender();
+    }
+
+    function checkSeasonMatch(seasonStr, keyword) {
+        if (!keyword) return true;
+        if (!seasonStr) return false;
+        if (String(seasonStr).includes(keyword)) return true;
+        const fm = parseSeasonMonths(seasonStr);
+        if (fm.length === 0) return false;
+        if (keyword === "春") return fm.some(m => [3, 4, 5].includes(m));
+        if (keyword === "夏") return fm.some(m => [6, 7, 8].includes(m));
+        if (keyword === "秋") return fm.some(m => [9, 10, 11].includes(m));
+        if (keyword === "冬") return fm.some(m => [12, 1, 2].includes(m));
+        return false;
+    }
+
+    // 💡 4. 渲染琉璃时间轴
+    function renderTimeline(fruits) {
+        const container = document.getElementById('timeline-container');
+
+        const html = (Array.isArray(fruits) ? fruits : []).map(fruit => {
+            // 去除富文本标签提取纯文本描述，并做转义避免注入
+            const pureText = fruit?.description ? String(fruit.description).replace(/<[^>]+>/g, '') : '暂无描述';
+            const name = escapeHtml(fruit?.name ?? '');
+            const season = escapeHtml(fruit?.season ?? '');
+            const desc = escapeHtml(pureText);
+            const likes = Number(fruit?.likes || 0);
+            const id = toValidId(fruit?.id);
+            if (id === null) return '';
+
+            return `
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="fruit-card glass-panel is-clickable" data-action="open-modal" data-id="${id}">
+                            <div class="fruit-season">${season}</div>
+                            <div class="fruit-content">
+                                <h2>${name}</h2>
+                                <p>${desc}</p>
+                                <div class="card-actions">
+                                    <button type="button" class="action-btn btn-like" data-action="like" data-id="${id}">
+                                        ❤️ ${likes}
+                                    </button>
+                                    <button type="button" class="action-btn btn-fav" data-action="fav" data-id="${id}">
+                                        ⭐ 收藏
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+        }).join('');
+
+        container.innerHTML = html;
+    }
+
+    // =========================
+    // actions: user interactions
+    // =========================
+    // 💡 5. 交互：点赞与收藏 (对接底层 Java)
+    async function doLike(event, id, btnEl) {
+        event.stopPropagation();
+        const safeId = toValidId(id);
+        if (safeId === null || !btnEl) return;
+
+        const originalText = btnEl.innerText;
+        btnEl.disabled = true;
+
+        try {
+            await apiFetchApi('/fruit/like/' + encodeURIComponent(String(safeId)), { method: 'POST' });
+
+            const currentLikes = parseInt(String(originalText).replace(/[^\d]/g, ''), 10) || 0;
+            const nextLikes = currentLikes + 1;
+            btnEl.innerText = `❤️ ${nextLikes}`;
+            btnEl.style.background = 'rgba(255, 71, 87, 0.1)';
+            updateFruitLikesInStore(safeId, 1);
+            syncLikeButtonsInView(safeId, nextLikes);
+            renderSeasonalShowcase();
+            if (appState.filters.sortByLikes) applyFiltersAndRender();
+        } catch (err) {
+            btnEl.innerText = originalText;
+            notifyError('点赞失败，请稍后再试~', err);
+        } finally {
+            btnEl.disabled = false;
+        }
+    }
+
+    async function toggleFav(event, id, btnEl) {
+        event.stopPropagation();
+        const safeId = toValidId(id);
+        if (safeId === null || !btnEl) return;
+
+        btnEl.disabled = true;
+        try {
+            const payload = await apiFetchApi('/fav/toggle/' + encodeURIComponent(String(safeId)), { method: 'POST' });
+            const result = payload.message || '操作成功';
+            notifyInfo(result);
+            btnEl.style.background = result.includes('成功') ? 'rgba(254, 202, 87, 0.2)' : 'rgba(255,255,255,0.5)';
+        } catch (err) {
+            if (err?.api?.code === 40100) {
+                notifyInfo('请先前往店长通道登录！');
+                window.location.href = '/index.html';
+                return;
+            }
+            notifyError('收藏操作失败，请稍后再试~', err);
+        } finally {
+            btnEl.disabled = false;
+        }
+    }
+    // ==========================================
+    // 👆 核心交互：拖拽滑动引擎（支持鼠标 + 触摸 + 触控笔）
+    // ==========================================
+    function initShowcaseDrag() {
+        const slider = document.getElementById('showcaseGrid');
+        if (!slider) return;
+        if (slider.dataset.dragInit === '1') return;
+        slider.dataset.dragInit = '1';
+
+        // 允许竖向页面滚动，横向由我们接管
+        slider.style.touchAction = 'pan-y';
+
+        let isDown = false;
+        let startX = 0;
+        let scrollLeft = 0;
+        let pointerId = null;
+
+        slider.addEventListener('pointerdown', (e) => {
+            isDown = true;
+            pointerId = e.pointerId;
+            slider.setPointerCapture(pointerId);
+            slider.style.cursor = 'grabbing';
+            startX = e.clientX;
+            scrollLeft = slider.scrollLeft;
+        });
+
+        slider.addEventListener('pointerup', () => {
+            isDown = false;
+            pointerId = null;
+            slider.style.cursor = 'grab';
+        });
+
+        slider.addEventListener('pointercancel', () => {
+            isDown = false;
+            pointerId = null;
+            slider.style.cursor = 'grab';
+        });
+
+        slider.addEventListener('pointermove', (e) => {
+            if (!isDown) return;
+            if (pointerId !== null && e.pointerId !== pointerId) return;
+            e.preventDefault();
+            const walk = (e.clientX - startX) * 2;
+            slider.scrollLeft = scrollLeft - walk;
+        });
+    }
+
+    // 💡 6. 浮层交互魔法
+    let lastActiveElement = null;
+    let prevBodyOverflow = '';
+
+    function openModal(id) {
+        const safeId = toValidId(id);
+        if (safeId === null) return;
+        const fruit = appState.fruits.find(f => toValidId(f?.id) === safeId);
+        if (!fruit) return;
+
+        lastActiveElement = document.activeElement;
+
+        // 填充数据
+        const img = safeImageFileName(fruit?.imageUrl);
+        document.getElementById('modalImg').src = `/images/${img}`;
+        document.getElementById('modalName').innerText = String(fruit?.name ?? '');
+        document.getElementById('modalSeason').innerText = `最佳赏味期：${String(fruit?.season ?? '')}`;
+
+        // 富文本：先净化再渲染，避免 XSS
+        const rawDesc = fruit?.description || '<p>暂无详细描述</p>';
+        document.getElementById('modalDesc').innerHTML = sanitizeRichHtml(rawDesc);
+
+        // 复制底部的操作按钮
+        const safeIdFromFruit = toValidId(fruit?.id);
+        if (safeIdFromFruit === null) return;
+        const likes = Number(fruit?.likes || 0);
+        document.getElementById('modalActions').innerHTML = `
+            <button type="button" class="action-btn btn-like" data-action="like" data-id="${safeIdFromFruit}">❤️ ${likes}</button>
+            <button type="button" class="action-btn btn-fav" data-action="fav" data-id="${safeIdFromFruit}">⭐ 收藏</button>
+            `;
+
+        // 显示浮层，并锁定底层网页的滚动！
+        const modal = document.getElementById('fruitModal');
+        modal.style.display = 'flex';
+        modal.setAttribute('aria-hidden', 'false');
+        prevBodyOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        // 聚焦到关闭按钮，方便键盘/读屏
+        const closeBtn = modal.querySelector('.modal-close');
+        if (closeBtn) closeBtn.focus();
+    }
+
+    function closeModal(e) {
+        // 如果传了 e（代表点击了背景层），才允许关
+        if (e && e.target && e.target.id !== 'fruitModal') return;
+
+        const modal = document.getElementById('fruitModal');
+        modal.style.display = 'none';
+        modal.setAttribute('aria-hidden', 'true');
+
+        // 恢复底层滚动
+        document.body.style.overflow = prevBodyOverflow;
+        prevBodyOverflow = '';
+
+        // 归还焦点
+        if (lastActiveElement && typeof lastActiveElement.focus === 'function') {
+            lastActiveElement.focus();
+        }
+        lastActiveElement = null;
+    }
+
+    function toggleFeedbackBox() {
+        const box = document.getElementById('feedback-box');
+        if (!box) return;
+        const isHidden = window.getComputedStyle(box).display === 'none';
+        box.style.display = isHidden ? 'block' : 'none';
+        if (isHidden) {
+            const ta = document.getElementById('fb-content');
+            if (ta) ta.focus();
+        }
+    }
+
+    async function submitFeedback() {
+        const contentEl = document.getElementById('fb-content');
+        const contactEl = document.getElementById('fb-contact');
+        if (!contentEl || !contactEl) return;
+
+        const content = contentEl.value.trim();
+        const contact = contactEl.value.trim();
+
+        if (!content) {
+            notifyInfo('写点什么再提交吧！');
+            return;
+        }
+        if (content.length > 1000) {
+            notifyInfo('反馈内容请控制在1000字以内');
+            return;
+        }
+
+        try {
+            const payload = await apiFetchApi('/feedback/submit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content, contact })
+            });
+            const msg = payload.message || '提交成功';
+            notifyInfo(msg);
+
+            if (msg.includes('成功')) {
+                contentEl.value = '';
+                contactEl.value = '';
+                toggleFeedbackBox();
+            }
+        } catch (err) {
+            notifyError('网络开小差了，请稍后再试~', err);
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        const modal = document.getElementById('fruitModal');
+        if (!modal || modal.style.display !== 'flex') return;
+
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            closeModal();
+            return;
+        }
+
+        if (e.key === 'Tab') {
+            const focusables = [...modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+                .filter(el => !el.disabled && el.offsetParent !== null);
+            if (focusables.length === 0) return;
+
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
+    });
+</script>
+<div id="feedback-btn" class="feedback-btn" role="button" tabindex="0" aria-label="打开反馈">
+    📬
+</div>
+
+<div id="feedback-box" class="feedback-box" role="dialog" aria-label="反馈">
+    <h3 class="feedback-title">期待您的宝贵意见 ✨</h3>
+    <textarea id="fb-content" class="feedback-textarea" placeholder="水果图鉴好用吗？有什么想说的..."></textarea>
+    <input id="fb-contact" class="feedback-input" type="text" placeholder="您的联系方式（选填）" autocomplete="off">
+    <button type="button" class="feedback-submit" id="feedback-submit">发 送</button>
+</div>
+
+<div id="toast-host" class="toast-host" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
