@@ -15,9 +15,11 @@ import java.util.Set;
 public class GlobalCorsFilter implements Filter {
 
     private static final Set<String> ALLOWED_ORIGINS = Set.of(
-            "http://localhost:8080",
-            "http://127.0.0.1:8080"
-    );
+         "http://localhost:8080",
+         "http://127.0.0.1:8080",
+         "http://4.230.20.53",
+         "http://4.230.20.53:8080"
+ );
 
     @Override
     public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
