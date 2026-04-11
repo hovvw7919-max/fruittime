@@ -373,21 +373,15 @@
 
         return { username, password };
     }
-
-    function isAuthSuccess(payload) {
+function isAuthSuccess(payload) {
         if (payload && typeof payload === 'object') {
-            if (payload.success === true) return true;
-            if (typeof payload.token === 'string' && payload.token.length > 0) return true;
-            if (payload.data && typeof payload.data.token === 'string' && payload.data.token.length > 0) return true;
+            // 只要 code 是 0，或者 message 里包含“成功”两个字，统统算成功！
+            if (payload.code === 0 || (payload.message && payload.message.includes('成功'))) {
+                return true;
+            }
         }
-
-        const text = String(payload || '').trim();
-        if (text === 'true') return true;
-        if (/^(登录|注册)成功!?$/.test(text)) return true;
-        if (/^success$/i.test(text)) return true;
         return false;
     }
-
     async function parseAuthResponse(res) {
         const contentType = res.headers.get('content-type') || '';
         if (contentType.includes('application/json')) {
